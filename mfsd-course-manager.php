@@ -2,13 +2,13 @@
 /**
  * Plugin Name: MFSD Course Manager
  * Description: Admin interface for configuring MFSD courses, task ordering and viewing student progress.
- * Version:     3.2.0
+ * Version:     3.2.1
  * Author:      MisterT9007
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'MFSD_CM_VERSION', '3.2.0' );
+define( 'MFSD_CM_VERSION', '3.2.1' );
 
 // ─────────────────────────────────────────────
 // DB MIGRATION — add image_url column if absent

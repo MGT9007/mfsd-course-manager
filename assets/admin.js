@@ -37,10 +37,13 @@ jQuery(function ($) {
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    function badgeCellHtml(badgeSlug, isRag) {
+    function badgeCellHtml(badgeSlug, isRag, badgeImage) {
         const hasBadge = !!badgeSlug;
         if (!hasBadge && !isRag) return '—';
-        return (hasBadge ? '🏅 ' + escHtml(badgeSlug) : '') + (isRag ? ' 🔥' : '');
+        const thumb = ( hasBadge && badgeImage )
+            ? `<img src="${escHtml(badgeImage)}" class="mfsd-badge-thumb-inline" alt="">`
+            : '';
+        return thumb + (hasBadge ? '🏅 ' + escHtml(badgeSlug) : '') + (isRag ? ' 🔥' : '');
     }
 
     // ─────────────────────────────────────────
@@ -228,7 +231,7 @@ jQuery(function ($) {
                     <td class="task-no-display">${t.task_no}</td>
                     <td class="task-name-display">${escHtml(t.display_name)}</td>
                     <td><code>${escHtml(t.task_slug)}</code></td>
-                    <td class="task-badge-display">${badgeCellHtml(t.badge_slug, t.is_rag == 1)}</td>
+                    <td class="task-badge-display">${badgeCellHtml(t.badge_slug, t.is_rag == 1, t.badge_image)}</td>
                     <td class="task-coin-display" style="text-align:center;">${coinVal}</td>
                     <td class="task-shimmer-cell">
                         <label style="display:flex;align-items:center;gap:4px;white-space:nowrap;">
@@ -676,7 +679,7 @@ jQuery(function ($) {
             $row.find('.task-week-display').text('Week ' + week);
             $row.find('.task-no-display').text(taskNo);
             $row.find('.task-name-display').text(name);
-            $row.find('.task-badge-display').html(badgeCellHtml(badge_slug, !!is_rag));
+            $row.find('.task-badge-display').html(badgeCellHtml(badge_slug, !!is_rag, badge_image));
             $row.find('.task-coin-display').text(parseInt(coin_value));
             $row.find('.mfsd-inline-shimmer-enabled').prop('checked', !!shimmer_enabled);
             $row.find('.mfsd-inline-shimmer-interval').val(parseInt(shimmer_interval)).prop('disabled', !shimmer_enabled);
