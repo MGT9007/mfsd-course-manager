@@ -273,3 +273,6 @@ tr.mfsd-edit-detail-row td {
     width: 22px; height: 22px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd;
     display: inline-block; vertical-align: middle; margin-right: 6px;
 }
+/* 4.0.0 — pacing forms */
+.mfsd-inline-form { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 2px 0; }
+.mfsd-inline-form input[type="date"] { max-width: 150px; }

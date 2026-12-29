@@ -174,7 +174,7 @@ jQuery(function ($) {
     });
 
     $(document).on('click', '.mfsd-delete-course', function () {
-        if (!confirm('Delete this course? This will also remove all associated tasks. Student progress records are retained.')) return;
+        if (!confirm('Delete this course? This also removes its tasks and every enrolment on it, so paced children are locked out. Student progress records are retained.')) return;
         const $btn = $(this);
         const id   = $btn.data('id');
 
@@ -322,7 +322,8 @@ jQuery(function ($) {
 
     function weekSelect(selected) {
         let opts = '';
-        for (let w = 1; w <= 6; w++) {
+        const maxWeeks = parseInt(mfsdCM.maxWeeks, 10) || 6;
+        for (let w = 1; w <= maxWeeks; w++) {
             opts += `<option value="${w}"${w === selected ? ' selected' : ''}>Week ${w}</option>`;
         }
         return `<select class="mfsd-edit-week">${opts}</select>`;
@@ -769,37 +770,22 @@ jQuery(function ($) {
     $('#mfsd-add-enrolment').on('click', function () {
         const student_id = $('#enrol-student-select').val();
         const course_id  = $('#enrol-course-select').val();
+        const start_date = $('#enrol-start-date').val();
         const $msg       = $('#mfsd-enrolment-message');
 
-        if (!student_id || !course_id) {
-            showMsg($msg, 'Please select both a student and a course.', true);
+        if (!student_id || !course_id || !start_date) {
+            showMsg($msg, 'Please select a student, a course and a start Monday.', true);
             return;
         }
 
-        ajax('mfsd_cm_add_enrolment', { student_id, course_id }, data => {
-            const $tbody = $('#mfsd-enrolments-body');
-            $tbody.find('td[colspan]').closest('tr').remove();
-
-            const date = data.enrolled_date.substring(0, 10);
-            $tbody.prepend(`
-                <tr data-id="${data.id}">
-                    <td>${escHtml(data.student_name)}</td>
-                    <td>${escHtml(data.course_name)}</td>
-                    <td>${date}</td>
-                    <td>
-                        <button class="button button-small button-link-delete mfsd-delete-enrolment"
-                                data-id="${data.id}">Remove</button>
-                    </td>
-                </tr>
-            `);
-
-            $('#enrol-student-select, #enrol-course-select').val('');
-            showMsg($msg, `${data.student_name} enrolled on ${data.course_name}.`, false);
+        ajax('mfsd_cm_add_enrolment', { student_id, course_id, start_date }, () => {
+            // Reload so the start date and pacing cells render with their forms.
+            window.location.reload();
         }, msg => showMsg($msg, msg, true));
     });
 
     $(document).on('click', '.mfsd-delete-enrolment', function () {
-        if (!confirm('Remove this enrolment record?')) return;
+        if (!confirm('Remove this enrolment? If pacing is on, this child will be locked out of the course (no start date) until they are enrolled again.')) return;
         const $btn = $(this);
         const id   = $btn.data('id');
 

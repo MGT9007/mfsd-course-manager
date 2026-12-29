@@ -2,13 +2,15 @@
 /**
  * Plugin Name: MFSD Course Manager
  * Description: Admin interface for configuring MFSD courses, task ordering and viewing student progress.
- * Version:     3.2.1
+ * Version:     4.0.0
  * Author:      MisterT9007
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'MFSD_CM_VERSION', '3.2.1' );
+define( 'MFSD_CM_VERSION', '4.0.0' );
+
+require_once __DIR__ . '/includes/pacing-admin.php';
 
 // ─────────────────────────────────────────────
 // DB MIGRATION — add image_url column if absent
@@ -77,6 +79,7 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
     wp_localize_script( 'mfsd-cm-script', 'mfsdCM', [
         'ajaxUrl' => admin_url( 'admin-ajax.php' ),
         'nonce'   => wp_create_nonce( 'mfsd_cm_nonce' ),
+        'maxWeeks'=> mfsd_cm_max_weeks(),
     ] );
 } );
 
@@ -93,6 +96,7 @@ function mfsd_cm_render_page() {
         'task-order' => 'Task Order',
         'progress'   => 'Student Progress',
         'enrolments' => 'Enrolments',
+        'pacing'     => 'Pacing',
     ];
     ?>
     <div class="wrap mfsd-cm-wrap">
@@ -116,6 +120,7 @@ function mfsd_cm_render_page() {
                 case 'task-order': mfsd_cm_tab_task_order(); break;
                 case 'progress':   mfsd_cm_tab_progress();   break;
                 case 'enrolments': mfsd_cm_tab_enrolments(); break;
+                case 'pacing':     mfsd_cm_tab_pacing();     break;
             }
             ?>
         </div>
@@ -275,12 +280,9 @@ function mfsd_cm_tab_task_order() {
                 <div>
                     <label>Week</label>
                     <select id="new-task-week">
-                        <option value="1">Week 1</option>
-                        <option value="2">Week 2</option>
-                        <option value="3">Week 3</option>
-                        <option value="4">Week 4</option>
-                        <option value="5">Week 5</option>
-                        <option value="6">Week 6</option>
+                        <?php for ( $w = 1; $w <= mfsd_cm_max_weeks(); $w++ ) : ?>
+                        <option value="<?php echo $w; ?>">Week <?php echo $w; ?></option>
+                        <?php endfor; ?>
                     </select>
                 </div>
                 <div>
@@ -393,10 +395,14 @@ function mfsd_cm_tab_enrolments() {
          JOIN {$wpdb->prefix}mfsd_courses c ON c.id = e.course_id
          ORDER BY e.enrolled_date DESC"
     );
+    if ( ! empty( $_GET['cancel_preview'] ) ) delete_transient( 'mfsd_cm_start_preview_' . get_current_user_id() );
+    $next_monday = class_exists( 'MFSD_Pacing' ) ? MFSD_Pacing::next_monday( new DateTimeImmutable( 'now', wp_timezone() ) ) : '';
+    mfsd_cm_enrolment_warnings();
+    mfsd_cm_start_date_confirm();
     ?>
     <div class="mfsd-card">
         <h2>Enrolments</h2>
-        <p class="description">Managed here for portal use. Access control is handled by ProfilePress.</p>
+        <p class="description">Access control is handled by ProfilePress. The start date (always a Monday) drives the weekly pacing; change it with <strong>Change…</strong>, which shows what would open or lock before you confirm.</p>
 
         <table class="mfsd-table">
             <thead>
@@ -404,6 +410,8 @@ function mfsd_cm_tab_enrolments() {
                     <th>Student</th>
                     <th>Course</th>
                     <th>Enrolled</th>
+                    <th>Start date</th>
+                    <th>Pacing</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -413,13 +421,14 @@ function mfsd_cm_tab_enrolments() {
                     <td><?php echo esc_html( $e->display_name ); ?></td>
                     <td><?php echo esc_html( $e->course_name ); ?></td>
                     <td><?php echo esc_html( date( 'd M Y', strtotime( $e->enrolled_date ) ) ); ?></td>
+                    <?php echo mfsd_cm_enrolment_cells( $e ); ?>
                     <td>
                         <button class="button button-small button-link-delete mfsd-delete-enrolment"
                                 data-id="<?php echo esc_attr( $e->id ); ?>">Remove</button>
                     </td>
                 </tr>
                 <?php endforeach; else : ?>
-                <tr><td colspan="4" style="text-align:center;color:#999;">No enrolments recorded.</td></tr>
+                <tr><td colspan="6" style="text-align:center;color:#999;">No enrolments recorded.</td></tr>
                 <?php endif; ?>
             </tbody>
         </table>
@@ -439,11 +448,13 @@ function mfsd_cm_tab_enrolments() {
                     <option value="<?php echo esc_attr( $c->id ); ?>"><?php echo esc_html( $c->course_name ); ?></option>
                 <?php endforeach; ?>
             </select>
+            <label>Start Monday <input type="date" id="enrol-start-date" value="<?php echo esc_attr( $next_monday ); ?>" step="7" min="2026-01-05" required></label>
             <button class="button button-primary" id="mfsd-add-enrolment">Enrol Student</button>
         </div>
         <p id="mfsd-enrolment-message" class="mfsd-message" style="display:none;"></p>
     </div>
     <?php
+    mfsd_cm_render_links();
 }
 
 // ─────────────────────────────────────────────
@@ -842,19 +853,15 @@ add_action( 'wp_ajax_mfsd_cm_add_enrolment', function () {
     global $wpdb;
     $student_id = (int) ( $_POST['student_id'] ?? 0 );
     $course_id  = (int) ( $_POST['course_id']  ?? 0 );
+    $start      = sanitize_text_field( (string) ( $_POST['start_date'] ?? '' ) );
 
     if ( ! $student_id || ! $course_id ) wp_send_json_error( 'Student and course are required.' );
+    if ( $start === '' ) wp_send_json_error( 'A start date (a Monday) is required.' );
+    if ( ! function_exists( 'mfsd_enrol_student' ) ) wp_send_json_error( 'MFSD Ordering 2.0.0 is required.' );
 
-    $exists = $wpdb->get_var( $wpdb->prepare(
-        "SELECT id FROM {$wpdb->prefix}mfsd_enrolments WHERE student_id = %d AND course_id = %d",
-        $student_id, $course_id
-    ) );
-    if ( $exists ) wp_send_json_error( 'Student is already enrolled on this course.' );
-
-    $wpdb->insert( "{$wpdb->prefix}mfsd_enrolments", [
-        'student_id' => $student_id,
-        'course_id'  => $course_id,
-    ] );
+    // 4.0.0: one enrol path with the Monday rule (spec #27 3.7).
+    $r = mfsd_enrol_student( $student_id, $course_id, $start );
+    if ( is_wp_error( $r ) ) wp_send_json_error( $r->get_error_message() );
 
     $student = get_user_by( 'id', $student_id );
     $course  = $wpdb->get_row( $wpdb->prepare(
@@ -862,10 +869,11 @@ add_action( 'wp_ajax_mfsd_cm_add_enrolment', function () {
     ) );
 
     wp_send_json_success( [
-        'id'            => $wpdb->insert_id,
+        'id'            => (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}mfsd_enrolments WHERE student_id = %d AND course_id = %d", $student_id, $course_id ) ),
         'student_name'  => $student ? $student->display_name : 'Unknown',
         'course_name'   => $course  ? $course->course_name   : 'Unknown',
         'enrolled_date' => current_time( 'mysql' ),
+        'start_date'    => $start,
     ] );
 } );
 
