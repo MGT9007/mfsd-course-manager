@@ -33,6 +33,22 @@ function mfsd_cm_back( $tab, $extra = [] ) {
     exit;
 }
 
+/**
+ * One clean form for a task page address (review M1): a path like /a/b/ for this site,
+ * whether typed or pasted as a full URL; a full URL kept only for another domain; '' → null.
+ * Moves in MFSD Ordering match on exactly this form.
+ */
+function mfsd_cm_clean_page_url( $in ) {
+    $in = trim( (string) $in );
+    if ( $in === '' ) return null;
+    if ( preg_match( '#^https?://#i', $in ) ) {
+        $host = strtolower( (string) parse_url( $in, PHP_URL_HOST ) );
+        $home = strtolower( (string) parse_url( home_url( '/' ), PHP_URL_HOST ) );
+        if ( $host !== $home ) return esc_url_raw( $in, [ 'http', 'https' ] ) ?: null;
+    }
+    return class_exists( 'MFSD_Page_Moves' ) ? MFSD_Page_Moves::path( $in ) : '/' . trim( preg_replace( '#/+#', '/', (string) parse_url( $in, PHP_URL_PATH ) ), '/' ) . '/';
+}
+
 /** Highest course length, for week pickers (replaces the fixed 1–6). */
 function mfsd_cm_max_weeks() {
     global $wpdb;
@@ -362,9 +378,7 @@ add_action( 'admin_post_mfsd_cm_save_pacing', function () {
     $urls = (array) ( $_POST['page_url'] ?? [] );
     foreach ( $days as $id => $v ) {
         $id = (int) $id; $v = trim( (string) $v );
-        $url = isset( $urls[ $id ] ) ? trim( wp_unslash( (string) $urls[ $id ] ) ) : '';
-        if ( $url !== '' && strpos( $url, '/' ) !== 0 ) $url = '/' . ltrim( $url, '/' );
-        $url = $url === '' ? null : ( esc_url_raw( $url, [ 'http', 'https' ] ) ?: sanitize_text_field( $url ) );
+        $url = mfsd_cm_clean_page_url( isset( $urls[ $id ] ) ? wp_unslash( (string) $urls[ $id ] ) : '' );
         if ( $v === '' ) {
             $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}mfsd_task_order SET unlock_day = NULL WHERE id = %d AND course_id = %d", $id, $course_id ) );
         } else {

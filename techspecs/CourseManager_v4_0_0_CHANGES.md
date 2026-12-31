@@ -24,3 +24,6 @@ Spec: `handovers/specs-2026-10-23/COURSE_6_WEEKS_TechSpec_v1_5_0.md`, sections 3
 
 ## Parent links table (checked on the academy, 29 Dec 2026)
 `wp_mfsd_parent_student_links`: `link_id` (PK), `parent_user_id`, `student_user_id` (both required), `relationship_type` (default 'parent'), `is_primary_contact` (default 0), `link_status` enum pending/active/suspended/revoked (default 'active'), `created_at` / `updated_at` (default now), `notes`. UNIQUE (parent_user_id, student_user_id). Add link writes the two required IDs plus link_status and is_primary_contact; everything else takes its default. Duplicates are refused by the form and by the unique index.
+
+# 4.1.0 — page addresses saved in one clean form (#27 step 3 batch 1, review M1)
+`mfsd_cm_clean_page_url()`: a page address typed or pasted as a full URL on this site is saved as a path `/a/b/` (one leading and trailing slash, query dropped). A URL on another domain is kept whole. Blank → none. MFSD Ordering 2.1.0 matches moved pages on exactly this form. Tests: 51.

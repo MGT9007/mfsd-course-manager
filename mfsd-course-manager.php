@@ -2,13 +2,13 @@
 /**
  * Plugin Name: MFSD Course Manager
  * Description: Admin interface for configuring MFSD courses, task ordering and viewing student progress.
- * Version:     4.0.0
+ * Version:     4.1.0
  * Author:      MisterT9007
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'MFSD_CM_VERSION', '4.0.0' );
+define( 'MFSD_CM_VERSION', '4.1.0' );
 
 require_once __DIR__ . '/includes/pacing-admin.php';
 

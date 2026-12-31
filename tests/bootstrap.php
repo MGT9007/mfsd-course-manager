@@ -45,6 +45,8 @@ function sanitize_textarea_field( $s ) { return trim( (string) $s ); }
 function esc_url_raw( $u ) { return $u; }
 function do_action() {}
 require __DIR__ . '/../../mfsd-ordering/includes/class-mfsd-pacing.php';
+require __DIR__ . '/../../mfsd-ordering/includes/class-mfsd-page-moves.php';
+function home_url( $p = '' ) { return 'https://myfutureself.academy' . ( $p === '' ? '' : '/' . ltrim( $p, '/' ) ); }
 
 class Fake_WPDB {
     public $prefix = 'wp_'; public $users = 'wp_users'; public $last_error = '';

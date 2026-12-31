@@ -87,6 +87,19 @@ t_eq( [ 'pacing_enabled' => 1, 'unlock_time' => '07:00:00', 'length_weeks' => 6 
 t_eq( 1, count( array_filter( $r['queries'], function ( $q ) { return strpos( $q, 'unlock_day = NULL' ) !== false && strpos( $q, 'id = 6' ) !== false; } ) ), 'blank day saved as NULL' );
 $urls = array_values( array_filter( $r['updates'], function ( $u ) { return isset( $u[1]['page_url'] ); } ) );
 t_eq( '/my-future-self-foundation-course/who-inspired/', $urls[0][1]['page_url'], 'page address gets a leading slash' );
+// Review M1: addresses are saved in one clean form, so moves can follow them.
+$cases = [
+    'https://myfutureself.academy/my-future-self-foundation-course/week-2/dream-life/' => '/my-future-self-foundation-course/week-2/dream-life/',
+    'https://myfutureself.academy/my-future-self-foundation-course/dream-life?x=1'     => '/my-future-self-foundation-course/dream-life/',
+    '/my-future-self-foundation-course/dream-life'                                     => '/my-future-self-foundation-course/dream-life/',
+    'my-future-self-foundation-course//dream-life/'                                    => '/my-future-self-foundation-course/dream-life/',
+    'https://other.example/page/'                                                      => 'https://other.example/page/',
+];
+foreach ( $cases as $in => $want ) {
+    $r = child( 'admin_post_mfsd_cm_save_pacing', [ 'course_id' => 1, 'unlock_time' => '07:00', 'length_weeks' => 6, 'unlock_day' => [ 5 => '' ], 'page_url' => [ 5 => $in ] ] );
+    $u = array_values( array_filter( $r['updates'], function ( $u ) { return array_key_exists( 'page_url', $u[1] ); } ) );
+    t_eq( $want, $u[0][1]['page_url'], "saved as $want" );
+}
 foreach ( [ '99:99', '24:00', '7:00', '' ] as $bad ) {
     $r = child( 'admin_post_mfsd_cm_save_pacing', [ 'course_id' => 1, 'unlock_time' => $bad, 'length_weeks' => 6 ] );
     t_eq( [], array_values( array_filter( $r['updates'], function ( $u ) { return $u[0] === 'wp_mfsd_courses'; } ) ), "bad unlock time '$bad' refused, nothing saved" );
