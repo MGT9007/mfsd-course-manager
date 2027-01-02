@@ -105,6 +105,30 @@ foreach ( [ '99:99', '24:00', '7:00', '' ] as $bad ) {
     t_eq( [], array_values( array_filter( $r['updates'], function ( $u ) { return $u[0] === 'wp_mfsd_courses'; } ) ), "bad unlock time '$bad' refused, nothing saved" );
 }
 
+// ── #40: text arrives slashed from WordPress ($_POST has magic quotes); it must be saved without the backslash ──
+$r = child( 'wp_ajax_mfsd_cm_add_task', wp_slash( [ 'course_id' => 1, 'week' => 6, 'task_no' => 1, 'task_slug' => 'youre_the_boss', 'display_name' => "You're the Boss" ] ) );
+$task = array_values( array_filter( $r['inserts'], function ( $i ) { return strpos( $i[0], 'mfsd_task_order' ) !== false; } ) );
+t_eq( "You're the Boss", $task[0][1]['display_name'] ?? null, '#40 add task: apostrophe saved without a backslash' );
+$r = child( 'wp_ajax_mfsd_cm_update_task', wp_slash( [ 'id' => 5, 'week' => 6, 'task_no' => 1, 'display_name' => "You're the Boss" ] ) );
+$upd = array_values( array_filter( $r['updates'], function ( $u ) { return strpos( $u[0], 'mfsd_task_order' ) !== false && isset( $u[1]['display_name'] ); } ) );
+t_eq( "You're the Boss", $upd[0][1]['display_name'] ?? null, '#40 edit task: apostrophe saved without a backslash' );
+$r = child( 'wp_ajax_mfsd_cm_save_week_title', wp_slash( [ 'course_id' => 1, 'week' => 4, 'title' => "What's next for me" ] ) );
+t_eq( true, (bool) preg_match( "/'What's next for me'/", implode( ' ', $r['queries'] ) ), '#40 week title: apostrophe saved without a backslash' );
+$r = child( 'wp_ajax_mfsd_cm_add_course', wp_slash( [ 'course_name' => "Mark's Test Course" ] ) );
+$c = array_values( array_filter( $r['inserts'], function ( $i ) { return strpos( $i[0], 'mfsd_courses' ) !== false; } ) );
+t_eq( "Mark's Test Course", $c[0][1]['course_name'] ?? null, '#40 add course: apostrophe saved without a backslash' );
+
+// review M3: the other text fields on the same forms
+$r = child( 'wp_ajax_mfsd_cm_add_task', wp_slash( [ 'course_id' => 1, 'task_slug' => 'x', 'display_name' => 'X', 'badge_slug' => 'badge_x', 'badge_image' => "https://academy.test/it's.png" ] ) );
+$task = array_values( array_filter( $r['inserts'], function ( $i ) { return strpos( $i[0], 'mfsd_task_order' ) !== false; } ) );
+t_eq( [ 'badge_x', "https://academy.test/it's.png" ], [ $task[0][1]['badge_slug'] ?? null, $task[0][1]['badge_image'] ?? null ], 'M3 add task: badge slug and image unslashed' );
+$r = child( 'wp_ajax_mfsd_cm_update_task', wp_slash( [ 'id' => 5, 'display_name' => 'X', 'badge_slug' => 'badge_x', 'badge_image' => "https://academy.test/it's.png" ] ) );
+$upd = array_values( array_filter( $r['updates'], function ( $u ) { return strpos( $u[0], 'mfsd_task_order' ) !== false && isset( $u[1]['display_name'] ); } ) );
+t_eq( "https://academy.test/it's.png", $upd[0][1]['badge_image'] ?? null, 'M3 edit task: badge image unslashed' );
+$r = child( 'wp_ajax_mfsd_cm_save_course_image', wp_slash( [ 'id' => 1, 'image_url' => "https://academy.test/it's.png" ] ) );
+$img = array_values( array_filter( $r['updates'], function ( $u ) { return strpos( $u[0], 'mfsd_courses' ) !== false; } ) );
+t_eq( "https://academy.test/it's.png", $img[0][1]['image_url'] ?? null, 'M3 course image unslashed' );
+
 $r = $GLOBALS['T'];
 echo "\n{$r['pass']} passed, {$r['fail']} failed\n";
 exit( $r['fail'] ? 1 : 0 );

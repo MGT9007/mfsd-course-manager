@@ -12,7 +12,7 @@ register_shutdown_function( function () {
     echo base64_encode( serialize( [
         'halt' => $GLOBALS['W']['halt'], 'links' => $GLOBALS['wpdb']->links, 'notice' => $GLOBALS['W']['notice'],
         'override_calls' => $GLOBALS['W']['override_calls'], 'start_calls' => $GLOBALS['W']['start_calls'] ?? [], 'redirect' => $GLOBALS['W']['redirect'],
-        'plan_calls' => $GLOBALS['W']['plan_calls'] ?? [], 'updates' => $GLOBALS['wpdb']->updates, 'queries' => $GLOBALS['wpdb']->queries, 'tr' => $GLOBALS['W']['tr'] ?? [],
+        'plan_calls' => $GLOBALS['W']['plan_calls'] ?? [], 'updates' => $GLOBALS['wpdb']->updates, 'queries' => $GLOBALS['wpdb']->queries, 'tr' => $GLOBALS['W']['tr'] ?? [], 'inserts' => $GLOBALS['wpdb']->inserts, 'json' => $GLOBALS['W']['json'] ?? null,
     ] ) );
 } );
 $_POST = $post;

@@ -30,7 +30,13 @@ function delete_transient( $k ) { unset( $GLOBALS['W']['tr'][ $k ] ); }
 function get_current_user_id() { return 1; }
 function get_userdata( $id ) { return $GLOBALS['W']['users'][ $id ] ?? false; }
 function sanitize_text_field( $s ) { return trim( strip_tags( (string) $s ) ); }
-function wp_unslash( $s ) { return $s; }
+function wp_unslash( $s ) { return is_array( $s ) ? array_map( 'wp_unslash', $s ) : ( is_string( $s ) ? stripslashes( $s ) : $s ); } // as WordPress
+function wp_slash( $s ) { return is_array( $s ) ? array_map( 'wp_slash', $s ) : ( is_string( $s ) ? addslashes( $s ) : $s ); }
+function check_ajax_referer( $a, $f = false ) { if ( ! $GLOBALS['W']['nonce_ok'] ) throw new Halt( 'nonce' ); return true; }
+function wp_send_json_error( $d = null ) { $GLOBALS['W']['json'] = [ false, $d ]; throw new Halt( 'json' ); }
+function wp_send_json_success( $d = null ) { $GLOBALS['W']['json'] = [ true, $d ]; throw new Halt( 'json' ); }
+function sanitize_key( $s ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $s ) ); }
+function sanitize_title( $s ) { return trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( (string) $s ) ), '-' ); }
 function esc_html( $s ) { return htmlspecialchars( (string) $s ); }
 function wp_timezone() { return new DateTimeZone( 'Europe/London' ); }
 define( 'HOUR_IN_SECONDS', 3600 ); define( 'MINUTE_IN_SECONDS', 60 );
@@ -67,8 +73,9 @@ class Fake_WPDB {
     public $updates = []; public $queries = [];
     function get_col( $q ) { return [ 'a', 'b' ]; }
     function query( $q ) { $this->queries[] = $q; return 1; }
-    function insert( $t, $d ) { if ( strpos( $t, 'parent_student_links' ) !== false ) $this->links[] = $d; return 1; }
+    public $inserts = []; public $insert_id = 0;
+    function insert( $t, $d ) { $this->inserts[] = [ $t, $d ]; if ( strpos( $t, 'parent_student_links' ) !== false ) $this->links[] = $d; return 1; }
 }
 $GLOBALS['wpdb'] = new Fake_WPDB();
-require __DIR__ . '/../includes/pacing-admin.php';
+require __DIR__ . '/../mfsd-course-manager.php'; // loads includes/pacing-admin.php too; only registers hooks
 

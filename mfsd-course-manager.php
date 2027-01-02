@@ -2,13 +2,13 @@
 /**
  * Plugin Name: MFSD Course Manager
  * Description: Admin interface for configuring MFSD courses, task ordering and viewing student progress.
- * Version:     4.1.0
+ * Version:     4.2.0
  * Author:      MisterT9007
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'MFSD_CM_VERSION', '4.1.0' );
+define( 'MFSD_CM_VERSION', '4.2.0' );
 
 require_once __DIR__ . '/includes/pacing-admin.php';
 
@@ -466,8 +466,8 @@ add_action( 'wp_ajax_mfsd_cm_add_course', function () {
     if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error( 'Unauthorised' );
 
     global $wpdb;
-    $name = sanitize_text_field( $_POST['course_name'] ?? '' );
-    $slug = sanitize_title( $_POST['course_slug'] ?? $name );
+    $name = sanitize_text_field( wp_unslash( $_POST['course_name'] ?? '' ) );
+    $slug = sanitize_title( wp_unslash( $_POST['course_slug'] ?? $name ) );
 
     if ( ! $name || ! $slug ) wp_send_json_error( 'Name and slug are required.' );
 
@@ -522,7 +522,7 @@ add_action( 'wp_ajax_mfsd_cm_save_course_image', function () {
 
     global $wpdb;
     $id  = (int) ( $_POST['id'] ?? 0 );
-    $url = esc_url_raw( $_POST['image_url'] ?? '' );
+    $url = esc_url_raw( wp_unslash( $_POST['image_url'] ?? '' ) );
 
     if ( ! $id ) wp_send_json_error( 'Invalid course ID.' );
 
@@ -591,11 +591,11 @@ add_action( 'wp_ajax_mfsd_cm_add_task', function () {
     $course_id    = (int) ( $_POST['course_id']    ?? 0 );
     $week         = (int) ( $_POST['week']         ?? 1 );
     $task_no      = (int) ( $_POST['task_no']      ?? 1 );
-    $task_slug    = sanitize_key( $_POST['task_slug']    ?? '' );
-    $display_name = sanitize_text_field( $_POST['display_name'] ?? '' );
+    $task_slug    = sanitize_key( wp_unslash( $_POST['task_slug'] ?? '' ) );
+    $display_name = sanitize_text_field( wp_unslash( $_POST['display_name'] ?? '' ) );
 
-    $badge_slug   = sanitize_key( $_POST['badge_slug'] ?? '' );
-    $badge_image  = esc_url_raw( $_POST['badge_image'] ?? '' );
+    $badge_slug   = sanitize_key( wp_unslash( $_POST['badge_slug'] ?? '' ) );
+    $badge_image  = esc_url_raw( wp_unslash( $_POST['badge_image'] ?? '' ) );
     $coin_value   = (int) ( $_POST['coin_value'] ?? 10 );
     $is_rag       = ! empty( $_POST['is_rag'] ) ? 1 : 0;
     $counts       = isset( $_POST['counts_for_week_badge'] ) ? ( $_POST['counts_for_week_badge'] ? 1 : 0 ) : 1;
@@ -677,10 +677,10 @@ add_action( 'wp_ajax_mfsd_cm_update_task', function () {
     $id           = (int) ( $_POST['id']           ?? 0 );
     $week         = (int) ( $_POST['week']         ?? 1 );
     $task_no      = (int) ( $_POST['task_no']      ?? 1 );
-    $display_name = sanitize_text_field( $_POST['display_name'] ?? '' );
+    $display_name = sanitize_text_field( wp_unslash( $_POST['display_name'] ?? '' ) );
 
-    $badge_slug   = sanitize_key( $_POST['badge_slug'] ?? '' );
-    $badge_image  = esc_url_raw( $_POST['badge_image'] ?? '' );
+    $badge_slug   = sanitize_key( wp_unslash( $_POST['badge_slug'] ?? '' ) );
+    $badge_image  = esc_url_raw( wp_unslash( $_POST['badge_image'] ?? '' ) );
     $coin_value   = (int) ( $_POST['coin_value'] ?? 10 );
     $is_rag       = ! empty( $_POST['is_rag'] ) ? 1 : 0;
     $counts       = isset( $_POST['counts_for_week_badge'] ) ? ( $_POST['counts_for_week_badge'] ? 1 : 0 ) : 1;
@@ -770,7 +770,7 @@ add_action( 'wp_ajax_mfsd_cm_save_week_title', function () {
     global $wpdb;
     $course_id = (int) ( $_POST['course_id'] ?? 0 );
     $week      = (int) ( $_POST['week']      ?? 0 );
-    $title     = sanitize_text_field( $_POST['title'] ?? '' );
+    $title     = sanitize_text_field( wp_unslash( $_POST['title'] ?? '' ) );
 
     if ( ! $course_id || ! $week || ! $title ) wp_send_json_error( 'Course, week and title are all required.' );
 
